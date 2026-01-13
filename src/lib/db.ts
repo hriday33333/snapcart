@@ -1,17 +1,27 @@
+import mongoose from 'mongoose';
+const mongodbUrl = process.env.MONGODB_URL;
 
- const mongodbUrl=process.env.MONGODB_URL
-
- if(!mongodbUrl){
-    throw new Error("MONGODB_URL is not defined in environment variables")
- }
-let cache=global.mongoose
-if(!cache){
-    cache=global.mongoose=cache={conn:null,promise:null}
-
+if (!mongodbUrl) {
+  throw new Error('MONGODB_URL is not defined in environment variables');
 }
-const dbConnect=async()=>{
-    if(cache.conn){
-        return cache.conn
-    }
-    
+let cached = global.mongoose;
+if (!cached) {
+  cached = global.mongoose = cached = { conn: null, promise: null };
+}
+const dbConnect = async () => {
+  if (cached.conn) {
+    return cached.conn;
   }
+  if (!cached.promise) {
+    cached.promise = mongoose
+      .connect(mongodbUrl)
+      .then((conn) => conn.connection);
+  }
+  try {
+    const conn = await cached.promise;
+    return conn;
+  } catch (err) {
+    console.log(err);
+  }
+};
+export default dbConnect;
